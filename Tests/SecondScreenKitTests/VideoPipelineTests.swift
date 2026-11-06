@@ -1,5 +1,6 @@
 import CoreVideo
 import Foundation
+import ScreenCaptureKit
 import Testing
 @testable import SecondScreenKit
 
@@ -158,5 +159,25 @@ struct PixelExactnessTests {
         }
         CVPixelBufferUnlockBaseAddress(decoded, .readOnly)
         #expect(wrongPhase == 0, "\(wrongPhase) of \(width) pixels lost their stripe phase")
+    }
+}
+
+struct ScreenCaptureErrorTests {
+    /// Stop in macOS's screen-recording indicator must end sharing, not trigger a capture retry.
+    @Test func menuBarStopIsRecognized() {
+        let stopped = NSError(domain: SCStreamErrorDomain, code: SCStreamError.userStopped.rawValue)
+        guard case .stoppedByUser = ScreenCapturer.mapError(stopped) else {
+            Issue.record("userStopped was not mapped to stoppedByUser")
+            return
+        }
+        let declined = NSError(domain: SCStreamErrorDomain, code: SCStreamError.userDeclined.rawValue)
+        guard case .permissionDenied = ScreenCapturer.mapError(declined) else {
+            Issue.record("userDeclined was not mapped to permissionDenied")
+            return
+        }
+        guard case .failed = ScreenCapturer.mapError(NSError(domain: SCStreamErrorDomain, code: SCStreamError.internalError.rawValue)) else {
+            Issue.record("other errors must stay retryable failures")
+            return
+        }
     }
 }

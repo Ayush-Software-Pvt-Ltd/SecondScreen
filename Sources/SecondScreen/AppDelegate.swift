@@ -20,7 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log.info("SecondScreen \(DeviceInfo.appVersion) starting on \(DeviceInfo.modelIdentifier) [\(DeviceInfo.runningArchitecture)], macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\(profile.name.map { ", profile \($0)" } ?? "")")
 
         do {
-            identity = try LocalIdentity.loadOrCreate(profile: profile)
+            let identity = try LocalIdentity.loadOrCreate(profile: profile)
+            self.identity = identity
+            log.info("Device id \(identity.fingerprint)")
         } catch {
             showFatal("SecondScreen could not create its identity key: \(error.localizedDescription)")
             return

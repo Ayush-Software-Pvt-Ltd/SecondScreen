@@ -36,6 +36,8 @@
 	<false/>
 	<key>NSHumanReadableCopyright</key>
 	<string>SecondScreen</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>SecondScreen plays your Mac's sound on the second screen when you turn on sound for it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>SecondScreen finds your other Mac on the local network (or over a Thunderbolt cable) and streams the second screen to it.</string>
 	<key>NSBonjourServices</key>

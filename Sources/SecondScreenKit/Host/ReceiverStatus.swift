@@ -35,6 +35,10 @@ public struct ReceiverStatus: Identifiable, Sendable, Equatable {
     public var message: String?
     /// CGDirectDisplayID of the virtual display, once created.
     public var displayID: UInt32?
+    /// The receiver's app can play sound (older versions cannot).
+    public var supportsAudio = false
+    /// This Mac's sound is currently being sent to the receiver.
+    public var playsSound = false
 
     public var isAndroid: Bool { platform == "android" }
 

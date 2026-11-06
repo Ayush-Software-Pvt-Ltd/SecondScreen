@@ -21,13 +21,13 @@ final class StatusItemController: NSObject {
         popover.animates = true
         switch content {
         case .host(let controller):
-            popover.contentViewController = NSHostingController(rootView: HostPopoverView(controller: controller, openSettings: { [weak self] in
+            popover.contentViewController = Self.hosting(HostPopoverView(controller: controller, openSettings: { [weak self] in
                 self?.popover.performClose(nil)
                 openSettings()
             }))
             controller.onStateChange = { [weak self] in self?.refreshIcon() }
         case .display(let controller):
-            popover.contentViewController = NSHostingController(rootView: DisplayPopoverView(controller: controller, openSettings: { [weak self] in
+            popover.contentViewController = Self.hosting(DisplayPopoverView(controller: controller, openSettings: { [weak self] in
                 self?.popover.performClose(nil)
                 openSettings()
             }, showHome: { [weak self] in
@@ -39,9 +39,43 @@ final class StatusItemController: NSObject {
         }
         if let button = statusItem.button {
             button.target = self
-            button.action = #selector(togglePopover)
+            button.action = #selector(buttonClicked)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
+        contextMenu.addItem(withTitle: "Settings…", action: #selector(settingsChosen), keyEquivalent: ",").target = self
+        contextMenu.addItem(.separator())
+        contextMenu.addItem(withTitle: "Quit SecondScreen", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        self.openSettings = openSettings
         refreshIcon()
+    }
+
+    private let contextMenu = NSMenu()
+    private var openSettings: () -> Void = {}
+
+    /// Left click toggles the popover; right click (or Control-click) shows the usual Settings and Quit menu.
+    @objc private func buttonClicked() {
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+            popover.performClose(nil)
+            statusItem.menu = contextMenu
+            statusItem.button?.performClick(nil)
+            statusItem.menu = nil
+        } else {
+            togglePopover()
+        }
+    }
+
+    @objc private func settingsChosen() {
+        openSettings()
+    }
+
+    /// The popover must learn its size from the SwiftUI content through `preferredContentSize`.
+    /// Otherwise the hosting view resizes the popover window itself, keeping its bottom edge fixed,
+    /// which pushes the top of the popover (header and sharing switch) up behind the menu bar.
+    private static func hosting<V: View>(_ view: V) -> NSHostingController<V> {
+        let controller = NSHostingController(rootView: view)
+        controller.sizingOptions = [.preferredContentSize]
+        return controller
     }
 
     func showPopover() {
@@ -50,7 +84,7 @@ final class StatusItemController: NSObject {
         popover.contentViewController?.view.window?.makeKey()
     }
 
-    @objc private func togglePopover() {
+    private func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
         } else {

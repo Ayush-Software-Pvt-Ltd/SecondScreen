@@ -3,6 +3,8 @@ plugins {
 }
 
 val appVersion = rootProject.file("../VERSION").readText().trim()
+// 1.2.3 -> 10203, so every release installs over the previous one.
+val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
 android {
     namespace = "app.secondscreen.android"
@@ -12,7 +14,7 @@ android {
         applicationId = "app.secondscreen.android"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = appVersion
     }
 

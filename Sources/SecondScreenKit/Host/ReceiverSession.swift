@@ -16,6 +16,8 @@ final class ReceiverSession: @unchecked Sendable {
     /// A tablet sent HELLO again on an existing connection (its app restarted while the cable stayed attached).
     var onPeerRestarted: ((MessageConnection, String?) -> Void)?
     var onEnded: ((ReceiverSession) -> Void)?
+    /// The user clicked Stop in macOS's screen-recording indicator: they want sharing to end, not a retry.
+    var onStoppedByUser: (() -> Void)?
 
     var preset: QualityPreset {
         didSet {
@@ -67,6 +69,8 @@ final class ReceiverSession: @unchecked Sendable {
     /// Per-second minimum transit times of the last 10 seconds; their minimum is the uncongested baseline.
     private var transitMinima: [UInt64] = []
     private var receiverStats: StatsMessage?
+    private var audioStart: AudioStartMessage?
+    private var nextAudioStreamId: UInt32 = 0
 
     private(set) var status: ReceiverStatus
 
@@ -188,6 +192,7 @@ final class ReceiverSession: @unchecked Sendable {
         if active === connection, streamStart != nil { return }
         let previous = active?.linkKind
         active = connection
+        if let audioStart { connection.sendJSON(.audioStart, audioStart) }
         flow.reset()
         needsKeyframe = true
         refreshBitrateRange(resetToInitial: previous != connection.linkKind)
@@ -206,6 +211,7 @@ final class ReceiverSession: @unchecked Sendable {
     private func updateDisplayInfo(_ info: DisplayInfoMessage) {
         let previous = displayInfo
         displayInfo = info
+        status.supportsAudio = info.canPlayAudio
         let newLayout = DisplayModePlanner.layout(for: info, refreshRate: Double(Self.fps))
         log.info("Receiver panel \(info.pixelWidth)x\(info.pixelHeight) (\(info.orientation ?? "?")), codecs \(info.codecs)")
 
@@ -354,6 +360,10 @@ final class ReceiverSession: @unchecked Sendable {
         guard generation == capturerGeneration, !ended else { return }
         capturer = nil
         capturerSettings = nil
+        if case ScreenCaptureError.stoppedByUser = error {
+            onStoppedByUser?()
+            return
+        }
         if case ScreenCaptureError.permissionDenied = error {
             fail(ScreenCaptureError.permissionDenied.description)
         } else {
@@ -482,6 +492,36 @@ final class ReceiverSession: @unchecked Sendable {
         trySubmit()
     }
 
+    // MARK: - Sound
+
+    /// The receiver can play sound and there is a path to send it on.
+    var canPlayAudio: Bool { !ended && active != nil && displayInfo?.canPlayAudio == true }
+    var isSendingAudio: Bool { audioStart != nil }
+
+    func startAudio() {
+        guard audioStart == nil else { return }
+        nextAudioStreamId &+= 1
+        let start = AudioStartMessage(streamId: nextAudioStreamId)
+        audioStart = start
+        active?.sendJSON(.audioStart, start)
+        status.playsSound = true
+        log.info("Sending this Mac's sound")
+    }
+
+    func stopAudio() {
+        guard let audioStart else { return }
+        self.audioStart = nil
+        active?.sendJSON(.audioStop, AudioStopMessage(streamId: audioStart.streamId))
+        status.playsSound = false
+        log.info("Stopped sending sound")
+    }
+
+    func sendAudio(_ audio: CapturedAudio) {
+        guard let audioStart, let active else { return }
+        let packet = AudioFramePacket(streamId: audioStart.streamId, captureTimeNanos: audio.captureTimeNanos, pcm: audio.pcm)
+        active.send(.audioFrame, packet.serialized())
+    }
+
     // MARK: - Rate control and status
 
     private func refreshBitrateRange(resetToInitial: Bool) {
@@ -570,6 +610,7 @@ final class ReceiverSession: @unchecked Sendable {
 
     func end() {
         guard !ended else { return }
+        stopAudio()
         ended = true
         pausePipeline()
         statsTimer?.cancel()

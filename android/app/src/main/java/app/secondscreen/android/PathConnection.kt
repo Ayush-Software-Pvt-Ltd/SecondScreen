@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
  * One connection to the Mac over one physical path (USB or Wi-Fi): greeting, approval or pairing, heartbeats and
  * message dispatch. Several paths to the same Mac are combined by DisplayCoordinator.
  *
- * Listener callbacks run on the main thread, except `onPathVideoFrame`, which runs on the reader thread.
+ * Listener callbacks run on the main thread, except video and audio, which run on the reader thread.
  */
 class PathConnection(
     val link: Link,
@@ -37,6 +37,12 @@ class PathConnection(
         fun onPathStreamStop(path: PathConnection)
         fun onPathVideoFrame(path: PathConnection, packet: VideoFramePacket)
         fun onPathPairingCode(path: PathConnection, code: String)
+        /** Reader thread. */
+        fun onPathAudioStart(path: PathConnection, config: AudioConfig)
+        /** Reader thread. */
+        fun onPathAudioFrame(path: PathConnection, packet: AudioFramePacket)
+        /** Reader thread. */
+        fun onPathAudioStop(path: PathConnection)
     }
 
     private val noise = transport as? NoiseTransport
@@ -145,6 +151,9 @@ class PathConnection(
             }
             Wire.STREAM_STOP -> main.post { listener.onPathStreamStop(this) }
             Wire.VIDEO_FRAME -> if (isReady) listener.onPathVideoFrame(this, VideoFramePacket.parse(message.payload))
+            Wire.AUDIO_START -> if (isReady) listener.onPathAudioStart(this, AudioConfig.parse(JSONObject(String(message.payload))))
+            Wire.AUDIO_FRAME -> if (isReady) listener.onPathAudioFrame(this, AudioFramePacket.parse(message.payload))
+            Wire.AUDIO_STOP -> listener.onPathAudioStop(this)
             Wire.BYE -> {
                 val reason = runCatching { JSONObject(String(message.payload)).optString("reason") }.getOrNull()
                 AppLog.i(TAG, "${link.label}: the Mac said goodbye ($reason)")

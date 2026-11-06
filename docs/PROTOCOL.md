@@ -26,7 +26,9 @@ u32 length      (big endian, at most 32 MiB)
 u8  payload[length]
 ```
 
-Receivers skip messages of unknown type.
+Mac displays skip messages of unknown type.
+Android displays treat an unknown type as a framing error, because on USB that is how they notice they lost their place in the byte stream.
+A host therefore sends optional messages (audio) only to displays that advertised support for them in DISPLAY_INFO.
 JSON payloads are UTF-8 objects; unknown fields must be ignored.
 
 ### Android sync marker
@@ -63,6 +65,9 @@ After the handshake, every body is a transport message carrying up to 65 519 byt
 | 0x32 | STATS | display to host | JSON |
 | 0x40 | ACTIVATE | display to host | JSON |
 | 0x41 | BYE | both | JSON |
+| 0x50 | AUDIO_START | host to display | JSON |
+| 0x51 | AUDIO_FRAME | host to display | binary |
+| 0x52 | AUDIO_STOP | host to display | JSON |
 
 ### HELLO
 
@@ -107,10 +112,11 @@ Pairing completes when both sides accepted; both store the other's static public
 ```json
 {"pixelWidth": 3000, "pixelHeight": 1920, "widthMillimeters": 262.5, "heightMillimeters": 168,
  "refreshRate": 60, "codecs": ["hevc", "h264"], "maxDecodeWidth": 7680, "maxDecodeHeight": 4320,
- "orientation": "landscape"}
+ "orientation": "landscape", "audio": ["pcm_s16le"]}
 ```
 
 Pixel sizes describe the full panel in its current orientation.
+`audio` lists the audio formats the display can play; displays from before version 1.1 omit it and never receive audio messages.
 The display sends it after `ready` and whenever the orientation or panel changes; the host then reconfigures the virtual display and starts a new stream.
 
 ### ACTIVATE
@@ -167,6 +173,29 @@ Clock offsets are estimated from the round trip with the smallest delay in the l
 
 Sent by the display once per second.
 `latencyMs` is the median time from capture to the frame being handed to the display.
+
+### AUDIO_START / AUDIO_FRAME / AUDIO_STOP
+
+When the user moves the host's sound to a display, the host captures everything the Mac plays and mutes it on the Mac while capturing.
+Only one display plays sound at a time.
+
+AUDIO_START: `{"streamId": 1, "codec": "pcm_s16le", "sampleRate": 48000, "channels": 2}`.
+A new `streamId` means capture restarted: drop anything buffered.
+The host repeats the current AUDIO_START when the video path changes; audio always travels on the video path.
+
+AUDIO_FRAME:
+
+```
+u32 streamId
+u64 captureTimeNanos   host monotonic clock
+    rest: interleaved samples, signed 16-bit little endian, 48 kHz stereo (4 bytes per frame)
+```
+
+Frames usually carry about 10 ms of audio.
+The display keeps a small playout buffer (about 30 ms on a cable, 50 ms on Wi-Fi), grows it after the output runs dry, absorbs clock drift by resampling packets by one frame, and skips a backlog after a stall instead of playing late.
+
+AUDIO_STOP: `{"streamId": 1}` when the user turns sound off or capture stops.
+The display also stops playing when its stream ends.
 
 ### BYE
 

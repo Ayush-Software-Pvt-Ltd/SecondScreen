@@ -23,6 +23,33 @@ struct AppGlyph: View {
     }
 }
 
+/// Bottom row of the menu bar popovers: real buttons, so quitting is easy to find.
+struct PopoverFooter: View {
+    let openSettings: () -> Void
+
+    var body: some View {
+        HStack {
+            Button(action: openSettings) {
+                Label("Settings…", systemImage: "gearshape")
+            }
+            .keyboardShortcut(",", modifiers: .command)
+            .help("Settings (⌘,)")
+            Spacer()
+            Button {
+                NSApp.terminate(nil)
+            } label: {
+                Label("Quit SecondScreen", systemImage: "power")
+            }
+            .keyboardShortcut("q", modifiers: .command)
+            .help("Quit SecondScreen (⌘Q)")
+        }
+        .buttonStyle(.bordered)
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+}
+
 /// Capsule showing which physical link a connection uses.
 struct LinkBadge: View {
     let link: LinkKind

@@ -65,7 +65,8 @@ public struct PanelInfo: Sendable {
             heightMillimeters: Double(millimeters.height),
             refreshRate: refreshRate,
             codecs: Self.supportedCodecs(),
-            orientation: nativePixelWidth >= nativePixelHeight ? "landscape" : "portrait"
+            orientation: nativePixelWidth >= nativePixelHeight ? "landscape" : "portrait",
+            audio: [AudioWireFormat.codec]
         )
     }
 }

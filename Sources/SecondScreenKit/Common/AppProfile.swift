@@ -64,6 +64,11 @@ public struct LaunchOptions: Sendable {
     public var allPaths = false
     /// Opens a window at launch for UI review: "popover", "settings", "roles", "permission" (development).
     public var preview: String?
+    /// Display: write received sound to this WAV file at real-time pace instead of playing it (automated tests).
+    public var audioDumpPath: String?
+    /// Host: capture (and mute) only this process instead of all system sound (development builds, for tests that
+    /// must not silence the rest of the Mac).
+    public var audioTapProcess: Int32?
 
     public static let current = LaunchOptions(arguments: CommandLine.arguments)
 
@@ -82,6 +87,14 @@ public struct LaunchOptions: Sendable {
             case "--connect": directConnect = iterator.next()
             case "--preview": preview = iterator.next()
             case "--all-paths": allPaths = true
+            case "--audio-dump": audioDumpPath = iterator.next()
+            case "--audio-tap-pid":
+                let value = iterator.next().flatMap(Int32.init)
+                #if DEBUG
+                audioTapProcess = value
+                #else
+                _ = value
+                #endif
             case "--auto-accept":
                 #if DEBUG
                 autoAccept = true

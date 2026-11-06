@@ -93,9 +93,13 @@ public final class DisplayEngine: @unchecked Sendable {
     private var lastFrameId: UInt64 = 0
 
     private var streamingActivity: NSObjectProtocol?
+    /// Keeps App Nap from stretching connection timers while this Mac waits for its host (it may sit in the
+    /// background, behind other windows). Idle system sleep stays allowed.
+    private var connectingActivity: NSObjectProtocol?
     private var debugSignal: DispatchSourceSignal?
     private let rendererLock = NSLock()
     private var _renderer: MetalRenderer?
+    private let audio = AudioPlayer()
 
     private struct BrowsedHost {
         var id: String
@@ -148,6 +152,7 @@ public final class DisplayEngine: @unchecked Sendable {
         queue.async { [self] in
             guard !running else { return }
             running = true
+            connectingActivity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep], reason: "Waiting to show another Mac's screen")
             if let direct = options.directConnect {
                 startDirect(direct)
             } else {
@@ -177,6 +182,8 @@ public final class DisplayEngine: @unchecked Sendable {
     public func stop() {
         queue.async { [self] in
             running = false
+            if let connectingActivity { ProcessInfo.processInfo.endActivity(connectingActivity) }
+            connectingActivity = nil
             browser?.cancel()
             browser = nil
             statsTimer?.cancel()
@@ -487,6 +494,15 @@ public final class DisplayEngine: @unchecked Sendable {
                 handleVideo(message.payload, path: path)
             case .streamStop:
                 stopStream()
+            case .audioStart:
+                guard path.ready else { return }
+                let start = try JSONCoding.decode(AudioStartMessage.self, from: message.payload)
+                audio.start(start, targetSeconds: path.connection.linkKind.isCable || path.connection.linkKind == .loopback ? 0.03 : 0.05)
+            case .audioFrame:
+                guard path.ready else { return }
+                audio.push(try AudioFramePacket.parse(message.payload))
+            case .audioStop:
+                audio.stop()
             case .bye:
                 let bye = try? JSONCoding.decode(ByeMessage.self, from: message.payload)
                 log.info("Host said goodbye: \(bye?.reason ?? "")")
@@ -655,6 +671,7 @@ public final class DisplayEngine: @unchecked Sendable {
     }
 
     private func stopStream() {
+        audio.stop()
         guard streamStart != nil else { return }
         streamStart = nil
         if let activity = streamingActivity {

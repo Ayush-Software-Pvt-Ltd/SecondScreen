@@ -27,6 +27,9 @@ public protocol HostEngineDelegate: AnyObject {
     func hostEngine(dismissPairing id: UUID, failure: String?)
     func hostEngine(showApproval prompt: ApprovalPrompt)
     func hostEngine(listenerProblem message: String?)
+    func hostEngine(audioProblem message: String?)
+    /// The user stopped sharing with macOS's screen-recording indicator in the menu bar.
+    func hostEngineSharingStoppedFromMenuBar()
 }
 
 /// The "share this Mac's screen" side: accepts receivers over the network (Noise-encrypted, paired) and over
@@ -52,6 +55,11 @@ public final class HostEngine: @unchecked Sendable {
     private var statuses: [String: ReceiverStatus] = [:]
     /// Keeps macOS from App-Napping this background (menu bar) process while it streams.
     private var streamingActivity: NSObjectProtocol?
+    /// The receiver that should play this Mac's sound whenever it is connected.
+    private var soundDeviceId: String?
+    private var audioCapture: SystemAudioCapture?
+    private weak var audioTarget: ReceiverSession?
+    private var audioRetryAt: UInt64 = 0
 
     private final class PendingPeer: @unchecked Sendable {
         enum Kind {
@@ -124,6 +132,17 @@ public final class HostEngine: @unchecked Sendable {
         queue.async { [self] in
             preset = newPreset
             for session in sessions.values { session.preset = newPreset }
+        }
+    }
+
+    /// Moves this Mac's sound to the receiver with this device id while it is connected (nil: keep sound on the Mac).
+    /// Only one receiver plays sound at a time.
+    public func setSoundDevice(_ deviceId: String?) {
+        queue.async { [self] in
+            guard soundDeviceId != deviceId else { return }
+            soundDeviceId = deviceId
+            audioRetryAt = 0
+            publishStatuses()
         }
     }
 
@@ -497,6 +516,11 @@ public final class HostEngine: @unchecked Sendable {
             self?.statuses[status.id] = status
             self?.publishStatuses()
         }
+        session.onStoppedByUser = { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { self?.delegate?.hostEngineSharingStoppedFromMenuBar() }
+            }
+        }
         session.onEnded = { [weak self] session in
             self?.sessions.removeValue(forKey: session.deviceId)
             self?.statuses.removeValue(forKey: session.deviceId)
@@ -536,8 +560,53 @@ public final class HostEngine: @unchecked Sendable {
         }
     }
 
+    // MARK: - Sound
+
+    /// Captures system sound exactly while the chosen receiver can play it. When the receiver drops off, capture stops
+    /// and macOS plays the sound on this Mac again; it moves back when the receiver reconnects.
+    private func reconcileAudio() {
+        var target = running ? soundDeviceId.flatMap { sessions[$0] } : nil
+        if target?.canPlayAudio != true { target = nil }
+        if target != nil, audioCapture == nil, MonotonicClock.nanoseconds() < audioRetryAt { target = nil }
+
+        if let current = audioTarget, current !== target {
+            current.stopAudio()
+            statuses[current.deviceId] = current.status
+        }
+        audioTarget = target
+        guard let target else {
+            audioCapture?.stop()
+            audioCapture = nil
+            return
+        }
+        if audioCapture == nil {
+            let capture = SystemAudioCapture(onlyProcess: options.audioTapProcess, onAudio: { [weak self] audio in
+                guard let self else { return }
+                self.queue.async { self.audioTarget?.sendAudio(audio) }
+            }, onFailure: { [weak self] error in
+                guard let self else { return }
+                self.queue.async { self.audioCaptureFailed(error) }
+            })
+            audioCapture = capture
+            capture.start()
+            notifyAudioProblem(nil)
+        }
+        if !target.isSendingAudio {
+            target.startAudio()
+            statuses[target.deviceId] = target.status
+        }
+    }
+
+    private func audioCaptureFailed(_ error: Error) {
+        audioCapture = nil
+        audioRetryAt = MonotonicClock.nanoseconds() + 10_000_000_000
+        notifyAudioProblem("\(error)")
+        publishStatuses()
+    }
+
     private func publishStatuses() {
         updateStreamingActivity()
+        reconcileAudio()
         var all = statuses
         for peer in pending.values {
             guard let hello = peer.hello, all[hello.deviceId] == nil else { continue }
@@ -567,6 +636,12 @@ public final class HostEngine: @unchecked Sendable {
     private func showApproval(_ prompt: ApprovalPrompt) {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated { self?.delegate?.hostEngine(showApproval: prompt) }
+        }
+    }
+
+    private func notifyAudioProblem(_ message: String?) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.delegate?.hostEngine(audioProblem: message) }
         }
     }
 

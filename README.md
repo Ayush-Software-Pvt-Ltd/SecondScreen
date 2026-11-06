@@ -14,6 +14,7 @@ A Mac and a tablet can also be second screens at the same time.
 
 The main Mac gets a real extra display: it appears in **System Settings > Displays**, you arrange it like any monitor, and macOS remembers where it is.
 The picture is encoded in hardware at the second screen's native resolution, so text stays sharp.
+You can also move the main Mac's sound to the second screen, or keep it on the Mac.
 
 **Contents**
 
@@ -25,6 +26,7 @@ The picture is encoded in hardware at the second screen's native resolution, so 
 - [Mac to Android over USB](#mac-to-android-over-usb)
 - [Mac to Android over Wi-Fi](#mac-to-android-over-wi-fi)
 - [Switching between cable and Wi-Fi](#switching-between-cable-and-wi-fi)
+- [Playing sound on the second screen](#playing-sound-on-the-second-screen)
 - [Everyday use](#everyday-use)
 - [Troubleshooting](#troubleshooting)
 - [Privacy and security](#privacy-and-security)
@@ -72,11 +74,12 @@ About cables:
      SecondScreen only captures its own virtual display; nothing is recorded or saved.
    - **Local Network** ("SecondScreen would like to find and connect to devices on your local network"): click **Allow**.
      This is needed for Wi-Fi and Thunderbolt connections.
-5. A SecondScreen icon appears in the menu bar.
+5. A SecondScreen icon (two overlapping rectangles) appears in the menu bar.
    Click it to see connected screens, the connection each one uses, and live statistics.
 
 SecondScreen starts at login, so second screens reconnect on their own after a restart.
 The switch at the top of the menu bar window turns sharing off and on.
+To quit, click **Quit SecondScreen** at the bottom of the menu bar window, press **⌘Q** while it is open, or right-click the menu bar icon and choose **Quit SecondScreen**.
 
 If the app does not open because it "cannot be verified" (it is not signed by an Apple developer account), use the same steps as for the second Mac in [step 2 below](#mac-to-mac-over-wi-fi).
 
@@ -216,6 +219,28 @@ The menu bar window on the main Mac shows this, for example **USB** plus **Wi-Fi
 
 Typical delay from a change on the main Mac until it shows on a tablet, measured with a HONOR MagicPad 2: about 30 ms over USB and 35 to 40 ms over Wi-Fi, plus the display's own refresh.
 
+## Playing sound on the second screen
+
+By default, sound keeps playing on the main Mac.
+You can move it to a second screen instead, for example to watch a video on the tablet with its speakers.
+
+1. Click the SecondScreen icon in the menu bar of the main Mac.
+2. On the card of the connected second screen, turn on **Play this Mac's sound here**.
+3. **First time only:** macOS asks whether SecondScreen may record this computer's audio.
+   Click **Allow**.
+   (If you clicked **Don't Allow** earlier, the menu bar window explains how to turn it on in **System Settings > Privacy & Security > Screen & System Audio Recording**, under **System Audio Recording Only**.)
+
+While the switch is on:
+
+- The main Mac's speakers stay silent and the sound plays on the second screen, a few hundredths of a second behind the Mac, in step with the picture.
+- Use the second screen's volume controls (the volume buttons on a tablet).
+- Only one second screen plays sound at a time; turning it on for one turns it off for the other.
+- If the second screen disconnects, the sound comes back to the main Mac at once, and it moves back when the second screen reconnects.
+- SecondScreen remembers your choice for that device.
+
+Turn the switch off to bring the sound back to the main Mac.
+A second screen with an older version of SecondScreen shows **Update SecondScreen on this tablet (or Mac) to play sound on it** instead of the switch.
+
 ## Everyday use
 
 **On the main Mac:**
@@ -225,6 +250,9 @@ Typical delay from a change on the main Mac until it shows on a tablet, measured
   **Default** shows one pixel of the extra display per pixel of the second screen, which is the sharpest.
 - **Quality:** the menu bar window offers **Balanced** (default), **Sharpest** (highest quality, slightly more delay), and **Fastest** (lowest delay, softer during motion).
 - **Turn sharing off:** the switch at the top of the menu bar window.
+  Clicking **Stop** in macOS's own screen-recording indicator in the menu bar turns sharing off too.
+- **Sound:** **Play this Mac's sound here** on a connected screen's card, see [Playing sound on the second screen](#playing-sound-on-the-second-screen).
+- **Quit:** **Quit SecondScreen** in the menu bar window, **⌘Q** while it is open, or right-click the menu bar icon.
 - **Settings** (menu bar window > **Settings…**):
   - **Paired devices:** Macs and tablets that may connect over Wi-Fi or Thunderbolt; **Forget** removes one.
   - **Allowed on USB:** tablets you allowed or declined on USB; **Forget** makes the Mac ask again next time.
@@ -255,6 +283,8 @@ Typical delay from a change on the main Mac until it shows on a tablet, measured
 | The tablet's picture stutters on Wi-Fi | Move closer to the router, use 5 GHz Wi-Fi, choose **Fastest** quality, or plug in the cable. |
 | The second Mac does not open ("cannot be verified") | Follow step 2 of [Mac to Mac over Wi-Fi](#mac-to-mac-over-wi-fi). |
 | The tablet's file transfer mode disappeared | It returns when you unplug the cable; while connected, the tablet's USB port is used for the picture. |
+| No sound on the second screen | Check that **Play this Mac's sound here** is on for that screen, that its volume is up, and that SecondScreen is allowed under **System Audio Recording Only** in **System Settings > Privacy & Security > Screen & System Audio Recording**. |
+| The switch for sound is missing on a card | The second screen runs an older SecondScreen: update its app. |
 
 Log files help when something goes wrong:
 
@@ -264,6 +294,8 @@ Log files help when something goes wrong:
 ## Privacy and security
 
 - The main Mac captures only SecondScreen's own virtual display, never your other screens, and nothing is recorded or stored.
+- Sound is captured only while **Play this Mac's sound here** is on and that second screen is connected, and it is sent only to that screen.
+  It is not recorded or stored.
 - Wi-Fi and Thunderbolt connections are end-to-end encrypted with the Noise protocol (`Noise_XX_25519_AESGCM_SHA256`), the same family of protocol used by WireGuard.
 - A device can only connect after you paired it (the six-digit codes must match on both screens) or allowed it on the cable.
   The pairing scheme is built so that a device in the middle cannot make the two codes match.
@@ -277,7 +309,7 @@ Log files help when something goes wrong:
 1. Click the menu bar icon and choose **Quit SecondScreen**.
 2. In **System Settings > General > Login Items**, remove SecondScreen if it is listed.
 3. Move **SecondScreen.app** from Applications to the Trash.
-4. Optionally delete `~/Library/Application Support/SecondScreen` and `~/Library/Logs/SecondScreen`, and remove SecondScreen under Screen Recording and Local Network in Privacy & Security.
+4. Optionally delete `~/Library/Application Support/SecondScreen` and `~/Library/Logs/SecondScreen`, and remove SecondScreen under Screen & System Audio Recording and Local Network in Privacy & Security.
 
 **Android:** touch and hold the SecondScreen icon and choose **Uninstall**.
 
@@ -305,6 +337,9 @@ virtual display ─▶ ScreenCaptureKit ─▶ HEVC encoder ─┐
 - **Security:** Bonjour discovery, `Noise_XX_25519_AESGCM_SHA256` with Swift (CryptoKit) and Kotlin implementations, both verified against the cacophony test vectors.
   Pairing is a numeric comparison with a commitment; tablets also exchange keys over USB.
 - **Android rendering:** decoded frames go through OpenGL with exact texel addressing, so fine detail stays pixel-exact even when the compositor rotates the picture.
+- **Sound:** a Core Audio process tap (macOS 14.2 or later) captures everything except SecondScreen and mutes it on the Mac while the tap is read, so macOS restores the Mac's speakers on its own when capture stops.
+  The sound travels as 48 kHz 16-bit stereo PCM on the video path (about 1.5 Mbit/s).
+  Receivers keep a playout buffer of about 30 ms on a cable and 50 ms on Wi-Fi that grows after a dropout, absorb clock drift by resampling packets by one frame, and skip a backlog after a stall instead of playing late.
 
 The wire protocol is specified in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -342,6 +377,8 @@ Signing keys live outside the repository in `~/.secondscreen-signing`:
 | `--auto-accept` | Accept pairing and approvals automatically |
 | `--verbose` | Per-second pipeline statistics in the log |
 | `--preview popover/settings/roles/permission` | Open a window for UI review |
+| `--audio-tap-pid <pid>` | Host: capture (and mute) only this process instead of all sound |
+| `--audio-dump <file.wav>` | Second Mac: write received sound to a file at real-time pace instead of playing it |
 
 In debug builds, `kill -USR1 <pid>` on a second Mac drops its active path, to exercise failover.
 

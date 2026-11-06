@@ -10,12 +10,15 @@ public struct CapturedFrame: @unchecked Sendable {
 
 public enum ScreenCaptureError: Error, CustomStringConvertible {
     case permissionDenied
+    /// The user clicked Stop in macOS's screen-recording indicator in the menu bar.
+    case stoppedByUser
     case displayNotFound
     case failed(String)
 
     public var description: String {
         switch self {
         case .permissionDenied: "SecondScreen needs Screen Recording permission to show your screen on the other device."
+        case .stoppedByUser: "Sharing was stopped from the menu bar."
         case .displayNotFound: "The virtual display is not available for capture."
         case .failed(let reason): "Screen capture failed: \(reason)"
         }
@@ -125,15 +128,24 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, @
     }
 
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
-        log.error("Capture stopped: \(error.localizedDescription)")
+        let mapped = Self.mapError(error)
+        if case .stoppedByUser = mapped {
+            log.info("The user stopped sharing from the menu bar")
+        } else {
+            log.error("Capture stopped: \(error.localizedDescription)")
+        }
         self.stream = nil
-        onStop(Self.mapError(error))
+        onStop(mapped)
     }
 
     static func mapError(_ error: Error) -> ScreenCaptureError {
         let nsError = error as NSError
-        if nsError.domain == SCStreamErrorDomain, nsError.code == SCStreamError.userDeclined.rawValue {
-            return .permissionDenied
+        if nsError.domain == SCStreamErrorDomain {
+            switch nsError.code {
+            case SCStreamError.userDeclined.rawValue: return .permissionDenied
+            case SCStreamError.userStopped.rawValue: return .stoppedByUser
+            default: break
+            }
         }
         return .failed(nsError.localizedDescription)
     }

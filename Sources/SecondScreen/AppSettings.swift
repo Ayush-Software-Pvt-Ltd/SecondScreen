@@ -36,6 +36,11 @@ final class AppSettings {
         didSet { defaults.set(sharingEnabled, forKey: "sharingEnabled") }
     }
 
+    /// Host role: the receiver (device id) that plays this Mac's sound whenever it is connected; nil keeps sound here.
+    var soundDeviceId: String? {
+        didSet { defaults.set(soundDeviceId, forKey: "soundDeviceId") }
+    }
+
     private(set) var launchAtLogin: Bool = false
 
     init() {
@@ -45,6 +50,7 @@ final class AppSettings {
         pixelPerfect = defaults.object(forKey: "pixelPerfect") as? Bool ?? true
         allowLocalConnections = defaults.bool(forKey: "allowLocalConnections")
         sharingEnabled = defaults.object(forKey: "sharingEnabled") as? Bool ?? true
+        soundDeviceId = defaults.string(forKey: "soundDeviceId")
         launchAtLogin = SMAppService.mainApp.status == .enabled
         FileLog.shared.verbose = options.verbose || defaults.bool(forKey: "verboseLogging")
     }

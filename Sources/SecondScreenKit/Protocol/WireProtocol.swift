@@ -32,6 +32,9 @@ public enum MessageType: UInt8, Sendable, CaseIterable {
     case stats = 0x32
     case activate = 0x40
     case bye = 0x41
+    case audioStart = 0x50
+    case audioFrame = 0x51
+    case audioStop = 0x52
 }
 
 public struct WireMessage: Sendable {

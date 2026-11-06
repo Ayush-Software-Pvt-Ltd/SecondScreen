@@ -246,14 +246,7 @@ struct DisplayPopoverView: View {
             }
             .padding(16)
             Divider()
-            HStack {
-                Button("Settings…", action: openSettings)
-                Spacer()
-                Button("Quit SecondScreen") { NSApp.terminate(nil) }
-            }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
+            PopoverFooter(openSettings: openSettings)
         }
         .frame(width: 320)
     }

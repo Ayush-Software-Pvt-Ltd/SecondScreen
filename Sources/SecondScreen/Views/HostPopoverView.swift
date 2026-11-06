@@ -27,13 +27,27 @@ struct HostPopoverView: View {
                         NoticeRow(symbol: "wifi.exclamationmark", text: problem)
                     }
                 }
+                if let problem = controller.soundProblem {
+                    switch problem {
+                    case .permissionDenied:
+                        NoticeRow(symbol: "speaker.slash.fill", text: "To play sound on a second screen, allow SecondScreen in Privacy & Security > Screen & System Audio Recording, under System Audio Recording Only.", actionTitle: "Open Settings") {
+                            controller.dismissSoundProblem()
+                            controller.openSoundPermissionSettings()
+                        }
+                    case .failed(let message):
+                        NoticeRow(symbol: "speaker.slash.fill", text: message)
+                    }
+                }
                 if !controller.settings.sharingEnabled {
                     emptyState(symbol: "pause.circle", title: "Sharing is off", detail: "Turn sharing on to use another Mac or a tablet as a second screen.")
                 } else if controller.receivers.isEmpty {
                     emptyState(symbol: "display.2", title: "No second screen connected", detail: "Open SecondScreen on your other Mac, or connect your Android tablet with a USB-C cable.")
                 } else {
                     ForEach(controller.receivers) { receiver in
-                        ReceiverCard(status: receiver)
+                        ReceiverCard(status: receiver, sound: controller.canMoveSound ? ReceiverCard.Sound(
+                            isOn: controller.playsSound(receiver),
+                            set: { controller.setSound($0, for: receiver) }
+                        ) : nil)
                     }
                 }
             }
@@ -57,14 +71,7 @@ struct HostPopoverView: View {
             .padding(16)
 
             Divider()
-            HStack {
-                Button("Settings…", action: openSettings)
-                Spacer()
-                Button("Quit SecondScreen") { NSApp.terminate(nil) }
-            }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
+            PopoverFooter(openSettings: openSettings)
         }
         .frame(width: 340)
     }
@@ -118,7 +125,14 @@ struct HostPopoverView: View {
 }
 
 struct ReceiverCard: View {
+    struct Sound {
+        var isOn: Bool
+        var set: @MainActor (Bool) -> Void
+    }
+
     let status: ReceiverStatus
+    /// Nil when this Mac cannot move its sound (macOS older than 14.2).
+    var sound: Sound?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -182,10 +196,40 @@ struct ReceiverCard: View {
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                if status.phase == .streaming, let sound {
+                    soundRow(sound)
+                }
             }
         }
         .padding(12)
         .card()
+    }
+
+    @ViewBuilder
+    private func soundRow(_ sound: Sound) -> some View {
+        Divider()
+            .padding(.vertical, 2)
+        if status.supportsAudio {
+            HStack(spacing: 7) {
+                Image(systemName: sound.isOn ? "speaker.wave.2.fill" : "speaker.wave.2")
+                    .foregroundStyle(sound.isOn ? Color.accentColor : .secondary)
+                    .frame(width: 18, alignment: .leading)
+                Text("Play this Mac's sound here")
+                    .font(.callout)
+                Spacer(minLength: 6)
+                Toggle("Play this Mac's sound here", isOn: Binding(get: { sound.isOn }, set: { sound.set($0) }))
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
+            }
+            .help(sound.isOn ? "Sound plays on \(status.name); this Mac stays silent" : "Sound plays on this Mac")
+        } else {
+            Label("Update SecondScreen on this \(status.isAndroid ? "tablet" : "Mac") to play sound on it", systemImage: "speaker.slash")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func batteryText(_ percent: Int) -> String {

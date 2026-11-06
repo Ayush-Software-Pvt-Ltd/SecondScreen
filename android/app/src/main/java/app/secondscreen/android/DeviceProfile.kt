@@ -85,6 +85,7 @@ object DeviceProfile {
                 put("maxDecodeHeight", best.maxHeight)
             }
             put("orientation", if (width >= height) "landscape" else "portrait")
+            put("audio", jsonArrayOf(listOf(Wire.AUDIO_CODEC)))
         }
     }
 

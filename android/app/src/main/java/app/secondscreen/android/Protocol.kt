@@ -32,11 +32,22 @@ object Wire {
     const val STATS = 0x32
     const val ACTIVATE = 0x40
     const val BYE = 0x41
+    const val AUDIO_START = 0x50
+    const val AUDIO_FRAME = 0x51
+    const val AUDIO_STOP = 0x52
+
+    /** The audio format of protocol version 1: 48 kHz stereo, interleaved signed 16-bit little-endian samples. */
+    const val AUDIO_CODEC = "pcm_s16le"
+    const val AUDIO_SAMPLE_RATE = 48_000
+    const val AUDIO_CHANNELS = 2
 
     /** Not a real message type: the first byte ('S') of the sync marker, which MessageReader reports as a message. */
     const val SYNC = 0x53
 
-    val KNOWN_TYPES = setOf(HELLO, PAIR, SESSION_STATE, DISPLAY_INFO, STREAM_START, STREAM_STOP, VIDEO_FRAME, FRAME_ACK, KEYFRAME_REQUEST, PING, PONG, STATS, ACTIVATE, BYE)
+    val KNOWN_TYPES = setOf(
+        HELLO, PAIR, SESSION_STATE, DISPLAY_INFO, STREAM_START, STREAM_STOP, VIDEO_FRAME, FRAME_ACK, KEYFRAME_REQUEST,
+        PING, PONG, STATS, ACTIVATE, BYE, AUDIO_START, AUDIO_FRAME, AUDIO_STOP,
+    )
 }
 
 class WireMessage(val type: Int, val payload: ByteArray)
@@ -168,6 +179,37 @@ class VideoFramePacket(
                 sets.add(set)
             }
             return VideoFramePacket(streamId, frameId, capture, flags and 1 != 0, sets, payload, buffer.position())
+        }
+    }
+}
+
+data class AudioConfig(val streamId: Long, val codec: String, val sampleRate: Int, val channels: Int) {
+    val isSupported: Boolean get() = codec == Wire.AUDIO_CODEC && sampleRate == Wire.AUDIO_SAMPLE_RATE && channels == Wire.AUDIO_CHANNELS
+
+    companion object {
+        fun parse(json: JSONObject) = AudioConfig(
+            streamId = json.getLong("streamId"),
+            codec = json.getString("codec"),
+            sampleRate = json.getInt("sampleRate"),
+            channels = json.getInt("channels"),
+        )
+    }
+}
+
+/** `u32 streamId, u64 captureTimeNanos (Mac clock), then interleaved 16-bit little-endian samples`. */
+class AudioFramePacket(val streamId: Long, val captureTimeNanos: Long, val data: ByteArray, val pcmOffset: Int) {
+    val frameCount: Int get() = (data.size - pcmOffset) / BYTES_PER_FRAME
+
+    companion object {
+        const val BYTES_PER_FRAME = Wire.AUDIO_CHANNELS * 2
+
+        fun parse(payload: ByteArray): AudioFramePacket {
+            if (payload.size < 12) throw ProtocolException("short audio frame")
+            val buffer = ByteBuffer.wrap(payload).order(ByteOrder.BIG_ENDIAN)
+            val streamId = buffer.int.toLong() and 0xFFFFFFFFL
+            val capture = buffer.long
+            if ((payload.size - 12) % BYTES_PER_FRAME != 0) throw ProtocolException("audio frame of ${payload.size - 12} bytes")
+            return AudioFramePacket(streamId, capture, payload, 12)
         }
     }
 }

@@ -42,6 +42,7 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
         val message: String?,
     )
 
+    private val audio = AudioPlayer()
     private val identity = LocalIdentity.get(context)
     private val trust = HostTrustStore(context)
     private val main = Handler(Looper.getMainLooper())
@@ -249,6 +250,7 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
     }
 
     private fun endStream() {
+        audio.stop()
         if (stream == null) return
         stream = null
         synchronized(frameLock) {
@@ -289,6 +291,13 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
         }
         ui.submitFrame(packet)
     }
+
+    override fun onPathAudioStart(path: PathConnection, config: AudioConfig) =
+        audio.start(config, cable = path.link != PathConnection.Link.WIFI)
+
+    override fun onPathAudioFrame(path: PathConnection, packet: AudioFramePacket) = audio.push(packet)
+
+    override fun onPathAudioStop(path: PathConnection) = audio.stop()
 
     override fun onPathPairingCode(path: PathConnection, code: String) {
         ui.onPairingCode(path.hostName ?: "your Mac", code)

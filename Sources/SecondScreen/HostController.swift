@@ -12,7 +12,14 @@ final class HostController: HostEngineDelegate {
     private(set) var receivers: [ReceiverStatus] = []
     private(set) var listenerProblem: String?
     private(set) var hasScreenRecordingPermission = ScreenCapturer.hasPermission
+    /// Why sound cannot move to a second screen right now (permission or capture problem), shown in the popover.
+    private(set) var soundProblem: SoundProblem?
     var onStateChange: (() -> Void)?
+
+    enum SoundProblem: Equatable {
+        case permissionDenied
+        case failed(String)
+    }
 
     @ObservationIgnored private var pairingPanels: [UUID: NSWindow] = [:]
     @ObservationIgnored private var approvalPanels: [String: NSWindow] = [:]
@@ -31,6 +38,21 @@ final class HostController: HostEngineDelegate {
     func start() {
         engine.delegate = self
         if settings.sharingEnabled { engine.start() }
+        if let deviceId = settings.soundDeviceId {
+            let permission = AudioCapturePermission.current
+            log.info("Sound goes to device \(deviceId) when it connects; system audio recording permission: \(permission)")
+            switch permission {
+            case .granted where canMoveSound:
+                engine.setSoundDevice(deviceId)
+            case .undetermined where canMoveSound:
+                // The permission was reset since the user chose this: ask again.
+                requestSoundPermission(for: deviceId)
+            default:
+                // Permission was withdrawn: sound stays on the Mac until the user turns it on again.
+                settings.soundDeviceId = nil
+                if permission == .denied { soundProblem = .permissionDenied }
+            }
+        }
         refreshPermission()
         if !hasScreenRecordingPermission {
             showPermissionWindow()
@@ -45,6 +67,66 @@ final class HostController: HostEngineDelegate {
         settings.sharingEnabled = enabled
         if enabled { engine.start() } else { engine.stop() }
         onStateChange?()
+    }
+
+    // MARK: - Sound
+
+    var canMoveSound: Bool { SystemAudioCapture.isSupported }
+
+    func playsSound(_ receiver: ReceiverStatus) -> Bool { settings.soundDeviceId == receiver.id }
+
+    /// Moves this Mac's sound to `receiver` (only one receiver at a time), or brings it back to the Mac.
+    func setSound(_ enabled: Bool, for receiver: ReceiverStatus) {
+        guard enabled else {
+            if settings.soundDeviceId == receiver.id {
+                settings.soundDeviceId = nil
+                engine.setSoundDevice(nil)
+            }
+            return
+        }
+        guard canMoveSound else { return }
+        switch AudioCapturePermission.current {
+        case .granted:
+            moveSound(to: receiver.id)
+        case .denied:
+            soundProblem = .permissionDenied
+        case .undetermined:
+            requestSoundPermission(for: receiver.id)
+        }
+    }
+
+    /// Shows the switch as on while macOS asks for the System Audio Recording permission.
+    private func requestSoundPermission(for deviceId: String) {
+        settings.soundDeviceId = deviceId
+        NSApp.activate(ignoringOtherApps: true)
+        AudioCapturePermission.request { granted in
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.settings.soundDeviceId == deviceId else { return }
+                    self.log.info("System audio recording permission \(granted ? "granted" : "denied")")
+                    if granted {
+                        self.moveSound(to: deviceId)
+                    } else {
+                        self.settings.soundDeviceId = nil
+                        self.soundProblem = .permissionDenied
+                    }
+                }
+            }
+        }
+    }
+
+    private func moveSound(to deviceId: String) {
+        soundProblem = nil
+        settings.soundDeviceId = deviceId
+        engine.setSoundDevice(deviceId)
+    }
+
+    func openSoundPermissionSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+    }
+
+    func dismissSoundProblem() {
+        soundProblem = nil
     }
 
     func setQuality(_ preset: QualityPreset) {
@@ -164,6 +246,21 @@ final class HostController: HostEngineDelegate {
     func hostEngine(listenerProblem message: String?) {
         listenerProblem = message
         onStateChange?()
+    }
+
+    func hostEngine(audioProblem message: String?) {
+        if let message {
+            log.error("Sound: \(message)")
+            soundProblem = .failed(message)
+        } else if case .failed = soundProblem {
+            soundProblem = nil
+        }
+    }
+
+    func hostEngineSharingStoppedFromMenuBar() {
+        guard settings.sharingEnabled else { return }
+        log.info("Sharing turned off from the macOS menu bar")
+        setSharing(false)
     }
 
     // MARK: - Test pattern (end-to-end tests)

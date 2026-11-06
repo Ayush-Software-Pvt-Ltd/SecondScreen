@@ -61,9 +61,9 @@ struct NoiseTests {
     @Test func rejectsTamperedTransportMessage() throws {
         let initiator = NoiseHandshake(role: .initiator, staticKey: .init(), prologue: Data())
         let responder = NoiseHandshake(role: .responder, staticKey: .init(), prologue: Data())
-        try responder.readMessage(try initiator.writeMessage())
-        try initiator.readMessage(try responder.writeMessage())
-        try responder.readMessage(try initiator.writeMessage())
+        _ = try responder.readMessage(try initiator.writeMessage())
+        _ = try initiator.readMessage(try responder.writeMessage())
+        _ = try responder.readMessage(try initiator.writeMessage())
         var (send, _) = try initiator.split()
         var (_, receive) = try responder.split()
         var wire = try send.encrypt(ad: Data(), plaintext: Data("hello".utf8))
@@ -74,7 +74,7 @@ struct NoiseTests {
     @Test func differentProloguesFailHandshake() throws {
         let initiator = NoiseHandshake(role: .initiator, staticKey: .init(), prologue: Data("a".utf8))
         let responder = NoiseHandshake(role: .responder, staticKey: .init(), prologue: Data("b".utf8))
-        try responder.readMessage(try initiator.writeMessage())
+        _ = try responder.readMessage(try initiator.writeMessage())
         #expect(throws: NoiseError.self) { try initiator.readMessage(try responder.writeMessage()) }
     }
 

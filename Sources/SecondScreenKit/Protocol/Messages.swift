@@ -86,8 +86,11 @@ public struct DisplayInfoMessage: Codable, Sendable, Equatable {
     public var maxDecodeHeight: Int?
     /// "landscape" or "portrait".
     public var orientation: String?
+    /// Audio formats the display can play ("pcm_s16le"); absent on displays that cannot play sound.
+    /// The host sends audio messages only to displays that list a format here.
+    public var audio: [String]?
 
-    public init(pixelWidth: Int, pixelHeight: Int, widthMillimeters: Double, heightMillimeters: Double, refreshRate: Double, codecs: [String], maxDecodeWidth: Int? = nil, maxDecodeHeight: Int? = nil, orientation: String? = nil) {
+    public init(pixelWidth: Int, pixelHeight: Int, widthMillimeters: Double, heightMillimeters: Double, refreshRate: Double, codecs: [String], maxDecodeWidth: Int? = nil, maxDecodeHeight: Int? = nil, orientation: String? = nil, audio: [String]? = nil) {
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.widthMillimeters = widthMillimeters
@@ -97,9 +100,11 @@ public struct DisplayInfoMessage: Codable, Sendable, Equatable {
         self.maxDecodeWidth = maxDecodeWidth
         self.maxDecodeHeight = maxDecodeHeight
         self.orientation = orientation
+        self.audio = audio
     }
 
     public var isPortrait: Bool { pixelHeight > pixelWidth }
+    public var canPlayAudio: Bool { audio?.contains(AudioWireFormat.codec) == true }
 }
 
 public enum VideoCodec: String, Codable, Sendable {
@@ -179,6 +184,37 @@ public struct ActivateMessage: Codable, Sendable, Equatable {
     }
 }
 
+/// The audio format of protocol version 1: 48 kHz stereo, interleaved signed 16-bit little-endian samples.
+public enum AudioWireFormat {
+    public static let codec = "pcm_s16le"
+    public static let sampleRate = 48_000
+    public static let channels = 2
+    public static let bytesPerFrame = channels * MemoryLayout<Int16>.size
+}
+
+public struct AudioStartMessage: Codable, Sendable, Equatable {
+    /// Changes whenever the host restarts capture; the display then discards what it buffered.
+    public var streamId: UInt32
+    public var codec: String
+    public var sampleRate: Int
+    public var channels: Int
+
+    public init(streamId: UInt32, codec: String = AudioWireFormat.codec, sampleRate: Int = AudioWireFormat.sampleRate, channels: Int = AudioWireFormat.channels) {
+        self.streamId = streamId
+        self.codec = codec
+        self.sampleRate = sampleRate
+        self.channels = channels
+    }
+}
+
+public struct AudioStopMessage: Codable, Sendable, Equatable {
+    public var streamId: UInt32
+
+    public init(streamId: UInt32) {
+        self.streamId = streamId
+    }
+}
+
 public struct ByeMessage: Codable, Sendable, Equatable {
     public var reason: String
 
@@ -251,6 +287,38 @@ public struct PongMessage: Sendable, Equatable {
     public static func parse(_ data: Data) throws -> PongMessage {
         var reader = ByteReader(data)
         return PongMessage(pingSentAt: try reader.readUInt64(), respondedAt: try reader.readUInt64())
+    }
+}
+
+/// `u32 streamId, u64 captureTimeNanos (host clock), then interleaved PCM samples`.
+public struct AudioFramePacket: Sendable, Equatable {
+    public var streamId: UInt32
+    public var captureTimeNanos: UInt64
+    public var pcm: Data
+
+    public init(streamId: UInt32, captureTimeNanos: UInt64, pcm: Data) {
+        self.streamId = streamId
+        self.captureTimeNanos = captureTimeNanos
+        self.pcm = pcm
+    }
+
+    public var frameCount: Int { pcm.count / AudioWireFormat.bytesPerFrame }
+
+    public func serialized() -> Data {
+        var writer = ByteWriter(capacity: 12 + pcm.count)
+        writer.write(streamId)
+        writer.write(captureTimeNanos)
+        writer.write(pcm)
+        return writer.data
+    }
+
+    public static func parse(_ data: Data) throws -> AudioFramePacket {
+        var reader = ByteReader(data)
+        let streamId = try reader.readUInt32()
+        let captureTime = try reader.readUInt64()
+        let pcm = reader.readRemaining()
+        guard pcm.count % AudioWireFormat.bytesPerFrame == 0 else { throw WireError.malformed("audio frame of \(pcm.count) bytes") }
+        return AudioFramePacket(streamId: streamId, captureTimeNanos: captureTime, pcm: pcm)
     }
 }
 

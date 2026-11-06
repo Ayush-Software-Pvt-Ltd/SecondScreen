@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
+import android.media.AudioManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
@@ -92,6 +93,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback, DisplayCoordinator.Ui, 
         AppLog.init(this)
         AppLog.i(TAG, "Started (${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}), intent ${intent?.action}")
         setContentView(R.layout.activity_main)
+        // The volume buttons control the Mac's sound playing here, not the ringer.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         video = findViewById(R.id.video)
         idle = findViewById(R.id.idle)
         status = findViewById(R.id.status)

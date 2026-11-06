@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two overlapping screens, matching the Mac app icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#F5F8FF" android:pathData="M27,38.5h31a4,4 0,0 1,4 4v20.5a4,4 0,0 1,-4 4h-31a4,4 0,0 1,-4 -4v-20.5a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#CCE0FF" android:pathData="M29.3,40.8h26.4a2,2 0,0 1,2 2v19.9a2,2 0,0 1,-2 2h-26.4a2,2 0,0 1,-2 -2v-19.9a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M48,49.5h31a4,4 0,0 1,4 4v20.5a4,4 0,0 1,-4 4h-31a4,4 0,0 1,-4 -4v-20.5a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#33459E" android:pathData="M50.3,51.8h26.4a2,2 0,0 1,2 2v19.9a2,2 0,0 1,-2 2h-26.4a2,2 0,0 1,-2 -2v-19.9a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#70B3FF" android:pathData="M55,57h17a1.5,1.5 0,0 1,1.5 1.5v10a1.5,1.5 0,0 1,-1.5 1.5h-17a1.5,1.5 0,0 1,-1.5 -1.5v-10a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <path android:fillColor="#A8D4FF" android:pathData="M55,57h17a1.5,1.5 0,0 1,1.5 1.5v1.8h-20v-1.8a1.5,1.5 0,0 1,1.5 -1.5z" />
+</vector>

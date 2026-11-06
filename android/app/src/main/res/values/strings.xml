@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SecondScreen</string>
+    <string name="title">Second Screen for Mac</string>
+    <string name="instructions">Connect this tablet to your Mac with a USB-C cable, or use the same Wi-Fi network, and open SecondScreen on the Mac. The tablet becomes an extra display, and charges while the cable is connected.</string>
+    <string name="status_waiting_cable">Waiting for your Mac</string>
+    <string name="status_connecting">Connecting to your Mac…</string>
+    <string name="status_awaiting_approval">Allow this tablet on your Mac</string>
+    <string name="status_denied">Your Mac did not allow this tablet</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="battery_charging">Battery %1$d%% · Charging</string>
+    <string name="battery_charging_watts">Battery %1$d%% · Charging at %2$.1f W</string>
+    <string name="battery_not_charging">Battery %1$d%% · Not charging</string>
+    <string name="hud_stats">%1$s · %2$s · %3$d fps · %4$s ms</string>
+    <string name="hud_standby">%1$s, %2$s standby</string>
+    <string name="status_connected_starting">Connected to %1$s over %2$s. Starting…</string>
+    <string name="status_pairing">Pairing with %1$s</string>
+    <string name="pairing_title">Check that %1$s shows the same code:</string>
+    <string name="pairing_waiting">Waiting for you to confirm on %1$s…</string>
+    <string name="macs_on_wifi">Macs on this Wi-Fi</string>
+    <string name="pair">Pair</string>
+    <string name="cancel">Cancel</string>
+    <string name="codes_match">Codes Match</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="cd_app_icon">SecondScreen</string>
+</resources>

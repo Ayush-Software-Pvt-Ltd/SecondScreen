@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#0E1014</color>
+    <color name="card">#181B21</color>
+    <color name="card_stroke">#262A33</color>
+    <color name="text_primary">#F2F4F7</color>
+    <color name="text_secondary">#9AA1AD</color>
+    <color name="accent">#4C8DFF</color>
+    <color name="hud_background">#CC1C1F26</color>
+    <color name="icon_start">#4D9EFF</color>
+    <color name="icon_end">#5C4FF0</color>
+</resources>

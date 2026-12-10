@@ -22,15 +22,16 @@ python3 -m http.server 8765
 
 ## Deploy
 
-Copy everything except `tools/` and this README into the `second-screen/` folder of the ayushsoftware.com web root:
+The server caches CSS, JS and images for a year as `immutable`, so every `assets/` link in `index.html` carries a content hash (`assets/site.css?v=1a2b3c4d`). After changing anything in `assets/`, stamp the links again, then copy everything except `tools/` and this README into the `second-screen/` folder of the ayushsoftware.com web root:
 
 ```sh
+python3 website/tools/stamp-assets.py
 rsync -av --delete --exclude tools --exclude README.md website/ <server>:<webroot>/second-screen/
 ```
 
 Every asset path is relative, so the page works from any folder. The canonical URL, `og:url` and `og:image` in `index.html` assume `https://ayushsoftware.com/second-screen/`. Update them if the page moves.
 
-The main site sends every URL that is not a file to its PHP router, so `/second-screen/` would show the main site's "Page not found". The main `.htaccess` (in `public_html/`) needs these rules right after `RewriteEngine On`, before the router rules:
+The main site sends every URL that is not a file to its PHP router, so `/second-screen/` would show the main site's "Page not found". The main `.htaccess` (in `public_html/`) needs these rules just before the `# --- Everything that is not a real file goes to the front controller ---` block, after the canonical-host and private-folder rules:
 
 ```apache
 # Static sites in their own folder (for example /second-screen/) are served from
@@ -76,5 +77,6 @@ The download buttons link to stable GitHub Release asset names, so the page does
 
 ## Regenerate images
 
-- `tools/make-og.sh` renders `assets/img/og-image.png` (1200x630) from the hero drawing in `index.html`. Needs Google Chrome and `pngquant`.
+- `tools/make-og.sh` renders `assets/img/og-image.png` (1200x630) from the hero drawing in `index.html`. Needs Google Chrome and `pngquant`, and stamps the asset links again.
+- `tools/stamp-assets.py` updates the `?v=` hashes in `index.html`; `--check` fails when one is stale.
 - `swift tools/make-qr.swift <url> assets/img/apk-qr.svg` renders the QR code for the APK download link.

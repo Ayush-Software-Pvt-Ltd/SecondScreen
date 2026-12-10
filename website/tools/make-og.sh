@@ -26,3 +26,4 @@ PY
   --screenshot="$PWD/assets/img/og-image.png" "file://$PWD/$BUILD" 2>/dev/null
 pngquant --force --skip-if-larger --quality 80-95 --output assets/img/og-image.png assets/img/og-image.png || true
 sips -g pixelWidth -g pixelHeight assets/img/og-image.png | tail -2
+python3 tools/stamp-assets.py

@@ -8,168 +8,185 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <LinearLayout
+    <!-- Scrolls only when the card is taller than the screen (a phone in landscape, or a large font size). -->
+    <ScrollView
         android:id="@+id/idle"
-        android:layout_width="520dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_margin="32dp"
-        android:background="@drawable/card_background"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingHorizontal="40dp"
-            android:paddingVertical="40dp">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
-            <ImageView
-                android:layout_width="88dp"
-                android:layout_height="88dp"
-                android:contentDescription="@string/cd_app_icon"
-                android:src="@drawable/app_badge" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/title"
-                android:textColor="@color/text_primary"
-                android:textSize="26sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:lineSpacingMultiplier="1.15"
-                android:text="@string/instructions"
-                android:textColor="@color/text_secondary"
-                android:textSize="16sp" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="26dp"
-                android:background="@drawable/pill_background"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="8dp">
-
-                <ProgressBar
-                    android:id="@+id/spinner"
-                    style="?android:attr/progressBarStyleSmall"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginEnd="10dp"
-                    android:indeterminateTint="@color/accent" />
-
-                <TextView
-                    android:id="@+id/status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/status_waiting_cable"
-                    android:textColor="@color/accent"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/pairingPanel"
+            <app.secondscreen.android.MaxWidthLinearLayout
+                android:id="@+id/idleCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_gravity="center"
+                android:layout_margin="24dp"
+                android:maxWidth="520dp"
+                android:background="@drawable/card_background"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:visibility="gone">
+                android:paddingHorizontal="40dp"
+                android:paddingVertical="40dp">
+
+                <ImageView
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
+                    android:contentDescription="@string/cd_app_icon"
+                    android:src="@drawable/app_badge" />
 
                 <TextView
-                    android:id="@+id/pairingTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/pairingCode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="22dp"
                     android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:letterSpacing="0.08"
+                    android:text="@string/title"
                     android:textColor="@color/text_primary"
-                    android:textSize="44sp" />
+                    android:textSize="26sp" />
 
-                <!-- Filled pill buttons are intentional here, matching the Mac's pairing prompt. -->
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:lineSpacingMultiplier="1.15"
+                    android:text="@string/instructions"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="16sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="26dp"
+                    android:background="@drawable/pill_background"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    tools:ignore="ButtonStyle">
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="8dp">
 
-                    <Button
-                        android:id="@+id/pairingCancel"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/button_background"
-                        android:stateListAnimator="@null"
-                        android:text="@string/cancel"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15sp" />
+                    <ProgressBar
+                        android:id="@+id/spinner"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="10dp"
+                        android:indeterminateTint="@color/accent" />
 
-                    <Button
-                        android:id="@+id/pairingConfirm"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/button_primary"
-                        android:stateListAnimator="@null"
-                        android:text="@string/codes_match"
-                        android:textAllCaps="false"
-                        android:textColor="@android:color/white"
+                    <TextView
+                        android:id="@+id/status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center_horizontal"
+                        android:lineSpacingMultiplier="1.1"
+                        android:text="@string/status_waiting_cable"
+                        android:textColor="@color/accent"
                         android:textSize="15sp" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/hostsPanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/macs_on_wifi"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
 
                 <LinearLayout
-                    android:id="@+id/hostsList"
+                    android:id="@+id/pairingPanel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
-            </LinearLayout>
+                    android:layout_marginTop="24dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-            <TextView
-                android:id="@+id/battery"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:visibility="gone" />
-    </LinearLayout>
+                    <TextView
+                        android:id="@+id/pairingTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/pairingCode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="0.08"
+                        android:textColor="@color/text_primary"
+                        android:textSize="44sp" />
+
+                    <!-- Filled pill buttons are intentional here, matching the Mac's pairing prompt. -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:orientation="horizontal"
+                        tools:ignore="ButtonStyle">
+
+                        <Button
+                            android:id="@+id/pairingCancel"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/button_background"
+                            android:stateListAnimator="@null"
+                            android:text="@string/cancel"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp" />
+
+                        <Button
+                            android:id="@+id/pairingConfirm"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/button_primary"
+                            android:stateListAnimator="@null"
+                            android:text="@string/codes_match"
+                            android:textAllCaps="false"
+                            android:textColor="@android:color/white"
+                            android:textSize="15sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/hostsPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/macs_on_wifi"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/hostsList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/battery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </app.secondscreen.android.MaxWidthLinearLayout>
+        </FrameLayout>
+    </ScrollView>
 
     <LinearLayout
         android:id="@+id/hud"

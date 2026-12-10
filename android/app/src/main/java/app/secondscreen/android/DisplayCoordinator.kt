@@ -18,6 +18,8 @@ import kotlin.concurrent.thread
 class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.Listener {
     interface Ui {
         fun onStatus(status: Status)
+        /** The USB path ended without the cable being unplugged (the Mac app quit or restarted): open it again. */
+        fun onUsbPathClosed()
         fun onStreamStart(config: StreamConfig)
         fun onStreamStop()
         /** Reader thread. */
@@ -47,7 +49,8 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
     private val trust = HostTrustStore(context)
     private val main = Handler(Looper.getMainLooper())
     private val paths = EnumMap<PathConnection.Link, PathConnection>(PathConnection.Link::class.java)
-    private var active: PathConnection? = null
+    private val activePath = ActivePathTracker<PathConnection>()
+    private val active: PathConnection? get() = activePath.current
     private var stream: StreamConfig? = null
     private var discovered: Map<String, DiscoveredHost> = emptyMap()
     private var pairingTarget: String? = null
@@ -93,7 +96,7 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
         main.removeCallbacks(statsTicker)
         paths.values.toList().forEach { it.close(reason) }
         paths.clear()
-        active = null
+        activePath.clear()
         endStream()
         publish()
     }
@@ -210,13 +213,14 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
             PathConnection.State.DENIED -> deniedMessage = message
             PathConnection.State.CLOSED -> {
                 paths.remove(path.link)
+                if (path.link == PathConnection.Link.USB && running && deniedMessage == null) ui.onUsbPathClosed()
                 if (path.link == PathConnection.Link.WIFI) {
                     wifiRetryAt = System.currentTimeMillis() + wifiBackoff
                     wifiBackoff = minOf(wifiBackoff * 2, 8_000)
                     ui.onPairingCode("", null)
                 }
                 if (active === path) {
-                    active = null
+                    activePath.forget(path)
                     AppLog.i(TAG, "${path.link.label} path closed; switching to the next path")
                     chooseActive()
                 }
@@ -224,15 +228,20 @@ class DisplayCoordinator(context: Context, private val ui: Ui) : PathConnection.
             }
             else -> Unit
         }
+        // A path that left READY (for example the Mac restarted and the path says hello again) no longer carries
+        // video: forget it, so the next READY activates it again instead of being skipped as "already active".
+        if (state != PathConnection.State.READY && state != PathConnection.State.CLOSED && active === path) {
+            activePath.forget(path)
+            endStream()
+        }
         publish()
     }
 
     private fun chooseActive() {
         val best = paths.values.filter { it.isReady }.minByOrNull { it.link.preference } ?: return
         stopStreamScheduled = false
-        if (best !== active) {
+        if (activePath.select(best)) {
             AppLog.i(TAG, "Video path -> ${best.link.label}")
-            active = best
             best.activate()
         }
         publish()

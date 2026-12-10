@@ -130,7 +130,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, DisplayCoordinator.Ui, 
         }
         video.holder.addCallback(this)
         video.setOnClickListener { revealHud() }
-        idle.setOnClickListener { if (userDisconnected) resume() }
+        findViewById<View>(R.id.idleCard).setOnClickListener { if (userDisconnected) resume() }
 
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -167,6 +167,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, DisplayCoordinator.Ui, 
     override fun onStart() {
         super.onStart()
         started = true
+        AppLog.i(TAG, "Activity started")
         main.post(batteryTicker)
         if (!userDisconnected) resume()
     }
@@ -174,6 +175,7 @@ class MainActivity : Activity(), SurfaceHolder.Callback, DisplayCoordinator.Ui, 
     override fun onStop() {
         super.onStop()
         started = false
+        AppLog.i(TAG, "Activity stopped")
         main.removeCallbacks(batteryTicker)
         // A display that is not visible should not keep the Mac's virtual display alive.
         coordinator.stop("tablet app closed")
@@ -223,6 +225,13 @@ class MainActivity : Activity(), SurfaceHolder.Callback, DisplayCoordinator.Ui, 
             return
         }
         discovery.start()
+    }
+
+    override fun onUsbPathClosed() {
+        // The cable is still in accessory mode when the Mac app restarts, and Android sends no new attach event for
+        // it: without this the tablet would never talk to the restarted Mac over USB. A real unplug makes
+        // findAccessory() return null, which ends the retries.
+        main.postDelayed({ connectUsbIfPossible() }, 1_000)
     }
 
     private fun connectUsbIfPossible() {

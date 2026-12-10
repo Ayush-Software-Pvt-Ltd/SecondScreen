@@ -1,11 +1,12 @@
 # SecondScreen
 
-SecondScreen turns another Mac or an Android tablet into an extra display for your main Mac.
+SecondScreen turns another Mac or an Android phone or tablet into an extra display for your main Mac.
+It is free and open source (MIT license). Website and downloads: **[ayushsoftware.com/second-screen](https://ayushsoftware.com/second-screen/)**.
 
 | Second screen | Over a cable | Over Wi-Fi |
 | --- | --- | --- |
 | Another Mac (Intel or Apple silicon) | Thunderbolt USB-C cable | Same Wi-Fi network |
-| Android tablet | Any USB-C data cable (also charges the tablet) | Same Wi-Fi network |
+| Android phone or tablet | Any USB-C data cable (also charges it) | Same Wi-Fi network |
 
 You can use the cable and Wi-Fi at the same time.
 The picture then uses the cable, switches to Wi-Fi the moment you unplug it, and moves back when you plug it in again.
@@ -37,7 +38,8 @@ You can also move the main Mac's sound to the second screen, or keep it on the M
 
 - **Main Mac:** the Mac whose desktop you want to extend.
   It runs SecondScreen in **Share this Mac's screen** mode and lives in the menu bar.
-- **Second screen:** the Mac or Android tablet that shows the extra desktop.
+- **Second screen:** the Mac or Android device that shows the extra desktop.
+- **Tablet:** this guide says "tablet" for the Android device; an Android phone works the same way.
 - **Pairing:** a one-time step in which both devices show the same six-digit code and you confirm it.
   After that they recognize each other automatically.
 
@@ -47,12 +49,12 @@ You can also move the main Mac's sound to the second screen, or keep it on the M
 | --- | --- |
 | Main Mac | macOS 14 Sonoma or later |
 | Second Mac | macOS 14 Sonoma or later, Intel or Apple silicon |
-| Android tablet | Android 10 or later |
+| Android phone or tablet | Android 10 or later |
 
-Downloads, from the [Releases](https://github.com/karamveer7ue/SecondScreen/releases) page:
+Downloads, from the [website](https://ayushsoftware.com/second-screen/#download) or the [Releases](https://github.com/Ayush-Software-Pvt-Ltd/SecondScreen/releases) page:
 
-- `SecondScreen-<version>.zip` contains **SecondScreen.app** for both Macs (one app for Apple silicon and Intel).
-- `SecondScreen-Android-<version>.apk` is the Android app.
+- [`SecondScreen.dmg`](https://github.com/Ayush-Software-Pvt-Ltd/SecondScreen/releases/latest/download/SecondScreen.dmg) contains **SecondScreen.app** for both Macs (one app for Apple silicon and Intel).
+- [`SecondScreen.apk`](https://github.com/Ayush-Software-Pvt-Ltd/SecondScreen/releases/latest/download/SecondScreen.apk) is the Android app.
 
 About cables:
 
@@ -65,7 +67,7 @@ About cables:
 
 ## Install on the main Mac
 
-1. Unzip `SecondScreen-<version>.zip` and drag **SecondScreen.app** into **Applications**.
+1. Open `SecondScreen.dmg` and drag **SecondScreen** onto the **Applications** folder in the window that appears.
 2. Open SecondScreen from Applications (Finder or Launchpad).
 3. Choose **Share this Mac's screen** and click **Continue**.
 4. Allow the permissions macOS asks for:
@@ -90,7 +92,7 @@ Guest networks often keep devices apart; use your normal home or office network.
 
 **On the second Mac (first time only):**
 
-1. Copy `SecondScreen-<version>.zip` to the second Mac (AirDrop works), unzip it, and drag **SecondScreen.app** into **Applications**.
+1. Copy `SecondScreen.dmg` to the second Mac (AirDrop works), open it, and drag **SecondScreen** onto **Applications**.
 2. Open it.
    Because the app is not signed by an Apple developer account, macOS blocks the first launch:
    - **macOS Sequoia (15) or later:** click **Done**, open **System Settings > Privacy & Security**, scroll down, click **Open Anyway** next to SecondScreen, and confirm.
@@ -145,10 +147,10 @@ If the badge stays on Wi-Fi, check Thunderbolt Bridge on **both** Macs:
 
 **Install the app on the tablet (first time only):**
 
-1. Copy `SecondScreen-Android-<version>.apk` to the tablet, for example by downloading it there or sending it with a messaging or cloud storage app.
+1. Get `SecondScreen.apk` onto the tablet: scan the QR code on the [website](https://ayushsoftware.com/second-screen/#download) with the tablet's camera, open the download link in its browser, or send the file with a messaging or cloud storage app.
 2. Open the file on the tablet and tap **Install**.
    If Android asks, allow the app you opened it from to **install unknown apps**.
-3. Developers can also use `adb install SecondScreen-Android-<version>.apk`; USB debugging is not needed otherwise.
+3. Developers can also use `adb install SecondScreen.apk`; USB debugging is not needed otherwise.
 
 **Connect:**
 
@@ -349,7 +351,7 @@ Requirements: Xcode 16 or later (Swift 6); for Android, the Android SDK (platfor
 
 ```sh
 make test        # Swift tests and Android unit tests
-make mac         # dist/SecondScreen.app and dist/SecondScreen-<version>.zip (universal binary)
+make mac         # dist/SecondScreen.app, dist/SecondScreen-<version>.zip and dist/SecondScreen-<version>.dmg (universal binary)
 make android     # dist/SecondScreen-Android-<version>.apk
 make mac-debug   # dist/debug/SecondScreen.app with development flags
 ```
@@ -395,3 +397,7 @@ The Android app can connect to the emulator's host loopback (debug builds):
 ```sh
 adb shell am start -n app.secondscreen.android/.MainActivity --es tcp_host 10.0.2.2 --ei tcp_port 47800
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

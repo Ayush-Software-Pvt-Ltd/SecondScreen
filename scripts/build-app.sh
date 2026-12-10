@@ -1,10 +1,11 @@
 #!/bin/bash
 # Builds SecondScreen.app as a universal (Apple silicon + Intel) binary, signs it and zips it.
+# Release builds also produce the drag-to-install dmg via scripts/build-dmg.sh.
 #
 #   scripts/build-app.sh            release build -> dist/SecondScreen.app, dist/SecondScreen-<version>.zip
 #   scripts/build-app.sh debug      debug build   -> dist/debug/SecondScreen.app (enables test-only flags)
 #
-# Signing uses the "SecondScreen Local Signing" identity from ~/.secondscreen-signing (see scripts/setup-signing.sh).
+# Signing uses the "SecondScreen Local Signing" identity from ~/.secondscreen-signing (signing material lives there).
 # A stable signature lets macOS keep Screen Recording permission across updates. Without it, the app is ad-hoc signed.
 set -euo pipefail
 
@@ -63,5 +64,6 @@ if [[ "$CONFIG" == "release" ]]; then
     rm -f "$ZIP"
     ditto -c -k --keepParent "$APP" "$ZIP"
     echo "==> $ZIP"
+    scripts/build-dmg.sh
 fi
 echo "==> Done: $APP"

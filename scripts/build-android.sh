@@ -37,7 +37,9 @@ if [[ "$CONFIG" == "release" ]]; then
     (cd android && ./gradlew --quiet :app:testDebugUnitTest :app:lintRelease :app:assembleRelease)
     mkdir -p dist
     cp android/app/build/outputs/apk/release/app-release.apk "dist/SecondScreen-Android-$VERSION.apk"
-    "$HOME/Library/Android/sdk/build-tools/"*/apksigner verify --print-certs "dist/SecondScreen-Android-$VERSION.apk" | head -1
+    # Newest installed build-tools; run apksigner's jar with our JDK (its wrapper only looks for java on PATH).
+    BUILD_TOOLS="$(ls -d "$HOME/Library/Android/sdk/build-tools/"*/ | sort -V | tail -1)"
+    "$JAVA_HOME/bin/java" -jar "${BUILD_TOOLS}lib/apksigner.jar" verify --print-certs "dist/SecondScreen-Android-$VERSION.apk" | head -1
     echo "==> dist/SecondScreen-Android-$VERSION.apk"
 else
     (cd android && ./gradlew --quiet :app:testDebugUnitTest :app:assembleDebug)
